@@ -1,0 +1,726 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Plantonário"><meta name="theme-color" content="#8c1d40"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-512.png"><link rel="manifest" href="manifest.webmanifest"></head><body>
+<title>Plantonário</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a personal tool someone opens every day at work
+   IDEA a pocket shift roster: each workplace is a coloured tab, the month is the roster card
+   PICTURE the month calendar itself, large, each day tinted and dotted with its workplaces
+   COLOUR white ground, near-black ink, scrub wine #8c1d40 band, ceil blue support, workplace colours as accents
+   TYPE Sora for month, totals and numbers; Inter for text
+   LAYOUT wine band with month + total, calendar card under it; laptop: calendar left, month list right; phone: stacked, tab bar at bottom */
+:root{color-scheme:light;--acc-l:#8c1d40;--acc-d:#e0607f;--acc-bd:#3a1222;--band-l:#8c1d40;--bg:#ffffff;--ink:#1d1519;--mute:#6b5f66;--line:#ece5e9;--panel:#f8f4f6;--wine:var(--acc-l);--band:var(--band-l);--onband:#fff;--danger:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-modo=claro]){color-scheme:dark;--bg:#141013;--ink:#f3eef0;--mute:#a99ea5;--line:#2e262a;--panel:#1d171a;--wine:var(--acc-d);--band:var(--acc-bd);--danger:#ff8a80}}
+:root[data-theme=dark]:not([data-modo=claro]),:root[data-modo=escuro]{color-scheme:dark;--bg:#141013;--ink:#f3eef0;--mute:#a99ea5;--line:#2e262a;--panel:#1d171a;--wine:var(--acc-d);--band:var(--acc-bd);--danger:#ff8a80}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:50;pointer-events:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.band{background:var(--band);color:var(--onband);padding-top:calc(var(--topH,0px) + 18px);padding-bottom:64px}
+.top{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--band);color:var(--onband);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px;padding-left:max(16px,5vw,env(safe-area-inset-left,0px),calc((100vw - 1180px)/2 + 5vw));padding-right:max(16px,5vw,env(safe-area-inset-right,0px),calc((100vw - 1180px)/2 + 5vw))}
+.brand{font:700 18px/1 Sora,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:7px;background:#fff;display:inline-grid;place-items:center;color:var(--band);font-style:normal;font-size:14px}
+nav.tabs{display:flex;gap:4px;background:rgb(255 255 255/.12);border-radius:12px;padding:4px}
+nav.tabs a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:9px;font-weight:500;font-size:15px;display:flex;align-items:center;gap:6px}
+nav.tabs a[aria-current=page]{background:#fff;color:var(--band)}
+nav.tabs svg{width:18px;height:18px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:28px}
+.hero h1{font:700 clamp(32px,6vw,48px)/1.05 Sora,sans-serif;letter-spacing:-.02em;margin:0}
+.hero .sub{opacity:.85;margin-top:6px}
+.navm{display:flex;gap:6px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;display:grid;place-items:center;font-size:20px}
+.pill{height:44px;padding:0 16px;border-radius:12px;border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;font-weight:500}
+.pill.on{background:#fff;color:var(--band)}
+.total{text-align:right}
+.total b{display:block;font:700 clamp(26px,4.5vw,38px)/1.1 Sora,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+main{margin-top:-44px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,20px)}
+.split{display:grid;gap:20px}
+@media(min-width:900px){.split{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}.split>.side{position:sticky;top:16px}}
+.wd,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd span{text-align:center;font-size:13px;font-weight:600;color:var(--mute);padding:4px 0 8px}
+.day{position:relative;border:0;background:transparent;border-radius:12px;min-height:clamp(52px,8.5vw,84px);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.day:hover{background:var(--panel)}
+.day .n{font:600 15px/1 Sora,sans-serif;width:30px;height:30px;display:grid;place-items:center;border-radius:50%}
+.day.we .n{color:var(--mute)}
+.day.today .n{background:var(--wine);color:#fff}
+.day.fer .n{color:var(--wine)}
+.day .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.day .dots i{width:8px;height:8px;border-radius:50%}
+.day .tag{font-size:11px;line-height:1.1;font-weight:600;padding:2px 5px;border-radius:5px;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day .fn{font-size:10px;line-height:1.1;color:var(--wine);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day.sel{outline:2px solid var(--wine);outline-offset:-2px}
+@media(max-width:379px){.day .tag{display:none}.day .fn{display:none}}
+@media(min-width:380px){.day .dots{display:none}}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:14px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px}
+h2{font:700 22px/1.2 Sora,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel);border:0;width:100%;text-align:left}
+.row .t{flex:1}
+.row .t b{display:block;font-weight:600}
+.row .t small{color:var(--mute);font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.chip{flex:none;min-width:40px;max-width:45%;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:40px;border-radius:11px;display:block;line-height:40px;text-align:center;color:#fff;font:700 13px/40px Sora,sans-serif;letter-spacing:-.01em}
+.empty{padding:28px 12px;text-align:center;color:var(--mute)}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.pri{background:var(--wine);border-color:var(--wine);color:#fff}
+.btn.dan{color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;padding:8px 16px;border-radius:9px;font-weight:500}
+.seg button.on{background:var(--bg);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.bars{display:flex;flex-direction:column;gap:14px}
+.bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.bar .track{grid-column:2/4;height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
+.bar .track i{display:block;height:100%;border-radius:5px}
+.bar .chip{grid-row:1/3;max-width:120px}
+.bar .nm{font-weight:600}
+.bar .nm small{color:var(--mute);font-weight:400;margin-left:6px;white-space:nowrap}
+@media(max-width:600px){.bar .nm small{display:block;margin-left:0}}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.big{font:700 clamp(36px,7vw,56px)/1 Sora,sans-serif;letter-spacing:-.02em;margin:4px 0 6px;white-space:nowrap}
+.muted{color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.r,th.r{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:14px;font-weight:600}
+.field input,.field textarea{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.sw button.on{border-color:var(--ink)}
+.sw input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+.set{display:flex;flex-direction:column;gap:20px}
+.set .card h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 4px}
+.set .card p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.tema{display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:500;text-align:left}
+.tema i{width:22px;height:22px;border-radius:50%;flex:none}
+.tema.on{border-color:var(--ink)}
+.selc{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%;height:46px}
+.fixo{border-top:1px solid var(--line);padding-top:14px;margin-bottom:16px}
+.wdsel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wdsel button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;padding:0}
+.wdsel button.on{background:var(--wine);border-color:var(--wine);color:#fff}
+.btns .btn{height:38px;padding:0 12px;font-size:14px}
+.auto{font-size:12px;font-weight:600;color:var(--wine);margin-left:6px}
+details.umavez{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}details.umavez summary{cursor:pointer;font-weight:600;color:var(--mute)}
+.calok{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:12px}.calok i{width:10px;height:10px;border-radius:50%;background:#1f9d55}.calok.pend i{background:#e0a21f}
+a.btn{text-decoration:none;color:var(--ink)}
+.colbtn{display:flex;flex-direction:column;gap:8px}.colbtn .btn{width:100%}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch input{width:22px;height:22px;accent-color:var(--wine)}
+dialog{border:0;border-radius:22px;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100svh - 32px);background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgb(0 0 0/.28)}
+dialog.fb{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:30;margin:0}
+dialog::backdrop{background:rgb(20 10 15/.45)}
+.dlg{padding:20px;overflow:auto;max-height:calc(100svh - 32px)}
+.dlg h2{margin-bottom:4px}
+.dlg .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.x{border:0;background:var(--panel);width:36px;height:36px;border-radius:50%;font-size:18px;flex:none}
+.obs{margin-top:6px;width:100%;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.pl{padding:12px;border-radius:14px;background:var(--panel)}
+.pl .h{display:flex;align-items:center;gap:12px}
+.del{border:0;background:transparent;color:var(--danger);font-weight:600;padding:8px}
+.multibar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:5;padding:0 12px}
+.multibar .in{max-width:640px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.multibar .btn{height:40px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;max-width:calc(100vw - 32px)}
+.status{font-size:14px;opacity:.85;margin-top:8px}
+@media(min-width:900px){.multibar{bottom:20px}.toast{bottom:90px}body{padding-bottom:40px}}
+@media(max-width:899px){nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;border-radius:0;background:var(--bg);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}nav.tabs a{color:var(--mute);flex-direction:column;gap:2px;font-size:12px;padding:6px 10px;flex:1;align-items:center}nav.tabs a[aria-current=page]{background:transparent;color:var(--wine)}nav.tabs svg{width:24px;height:24px}}
+@media(max-width:600px){header.band{padding-bottom:52px;padding-top:calc(var(--topH,0px) + 6px)}.top{padding-bottom:12px}main{margin-top:-36px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px 12px;margin-top:14px}
+.hero h1{font-size:clamp(24px,6.4vw,30px);white-space:nowrap}.hero .sub{font-size:15px;margin-top:4px}
+.total{order:2;text-align:right;font-size:13px;opacity:.95}.total b{font-size:24px}
+.navm{order:3;grid-column:1/-1;display:flex}.navm .pill{flex:1;padding:0 8px}.navm .iconbtn{flex:none}
+.card{border-radius:18px;padding:10px 8px}.side.card{padding:14px 12px}
+.wd span{font-size:12px;padding-bottom:6px}.grid{gap:3px}
+.day{min-height:64px;padding:5px 1px;border-radius:10px;gap:3px}.day .n{font-size:15px;width:28px;height:28px}
+.day .tag{font-size:10px;padding:2px 3px;border-radius:4px}.day .fn{font-size:9px}
+dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:88svh}
+.dlg{max-height:88svh;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
+.big{font-size:44px}
+th,td{padding:7px 4px;font-size:14px}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><svg width="26" height="26" style="border-radius:7px;display:block" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="brandg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a342b"/><stop offset="1" stop-color="#0d0c0a"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#brandg)"/><rect x="212" y="250" width="600" height="580" rx="96" fill="#fff"/><path d="M212 346a96 96 0 0 1 96-96h408a96 96 0 0 1 96 96v54H212z" fill="#f3dfa8"/><rect x="330" y="190" width="56" height="130" rx="28" fill="#fff"/><rect x="638" y="190" width="56" height="130" rx="28" fill="#fff"/><path transform="translate(360 440) scale(1)" d="M0 340V0h170a110 110 0 0 1 0 220H86v120z" fill="#1c1a17"/><circle cx="730" cy="740" r="150" fill="#1c1a17" stroke="#fff" stroke-width="36"/><rect x="707" y="665" width="46" height="150" rx="12.88" fill="#fff"/><rect x="655" y="717" width="150" height="46" rx="12.88" fill="#fff"/></svg>Plantonário</div>
+      <nav class="tabs" id="tabs">
+        <a href="#agenda" data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</a>
+        <a href="#ganhos" data-tab="ganhos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Ganhos</a>
+        <a href="#locais" data-tab="locais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5M10 9h4M12 7v4"/></svg>Locais</a>
+        <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Ajustes</a>
+      </nav>
+    </div>
+    <div class="hero" id="hero"></div>
+    <div class="status" id="status" hidden></div>
+  </div>
+</header>
+<main class="wrap" id="main"></main>
+<div class="multibar" id="multibar" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<dialog id="dlg"><div class="dlg" id="dlgc"></div></dialog>
+<input type="file" id="arq" accept=".json,application/json" hidden>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const SEM = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const CORES = ['#8c1d40','#1f6fd1','#0f8a5f','#e07a1f','#6b3fc4','#d43d6b','#1d9bb5','#5b6b2a','#b8860b','#4a5160'];
+const MAX_DIA = 4;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const money = v => (Number(v) || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const now = new Date();
+const HOJE = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const ymOf = d => d.slice(0, 7);
+const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return `${y}-${pad(m)}`; };
+const dObj = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x); };
+const mesNome = ym => { const [y, m] = ym.split('-').map(Number); return `${cap(MESES[m-1])} ${y}`; };
+const diaLongo = d => { const o = dObj(d); return `${cap(SEM[o.getDay()])}, ${o.getDate()} de ${MESES[o.getMonth()]}`; };
+const diaCurto = d => { const o = dObj(d); return `${cap(SEM[o.getDay()].slice(0,3))}, ${pad(o.getDate())}/${pad(o.getMonth()+1)}`; };
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sigla = l => (l.sigla || l.nome.slice(0, 2)).toUpperCase();
+
+/* feriados nacionais calculados (fixos + móveis pela Páscoa) */
+const ferCache = {};
+function feriados(y) {
+  if (ferCache[y]) return ferCache[y];
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  const pas = new Date(y, mes - 1, dia);
+  const rel = (n) => { const o = new Date(pas); o.setDate(o.getDate() + n); return `${y}-${pad(o.getMonth()+1)}-${pad(o.getDate())}`; };
+  const r = {};
+  [['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','N. Sra. Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].forEach(([md, n]) => r[`${y}-${md}`] = n);
+  r[rel(-47)] = 'Carnaval (facultativo)';
+  r[rel(-2)] = 'Sexta-feira Santa';
+  r[rel(60)] = 'Corpus Christi (facultativo)';
+  return ferCache[y] = r;
+}
+const feriado = d => S.prefs.feriados !== false ? feriados(+d.slice(0, 4))[d] : undefined;
+
+/* cores do app */
+const TEMAS = [['vinho','Vinho','#8c1d40','#e0607f','#3a1222'],['marinho','Marinho','#1f3a8a','#8ea8f7','#142050'],['azul','Azul','#0369a1','#5cc1f5','#0b2d45'],['verde','Verde','#0f6b4f','#4fc79a','#0f3326'],['roxo','Roxo','#5b2a9e','#b897f2','#2a1648'],['rosa','Rosa','#c2185b','#f48fb1','#4a1028'],['laranja','Laranja','#c2410c','#fb923c','#43190a'],['grafite','Grafite','#2f3438','#c3c9ce','#202326'],['dourado','Preto e dourado','#a87b1f','#e0b354','#141210','#1c1a17']];
+function aplicarTema() {
+  const t = TEMAS.find(x => x[0] === S.prefs.cor) || TEMAS[0]; const r = document.documentElement;
+  r.style.setProperty('--acc-l', t[2]); r.style.setProperty('--acc-d', t[3]); r.style.setProperty('--acc-bd', t[4]); r.style.setProperty('--band-l', t[5] || t[2]);
+  const m = S.prefs.modo; if (m === 'claro' || m === 'escuro') r.setAttribute('data-modo', m); else r.removeAttribute('data-modo');
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) { const bc = getComputedStyle(r).getPropertyValue('--band').trim(); tc.content = /^#/.test(bc) ? bc : t[2]; }
+  try { localStorage.setItem('meuplantao.tema', JSON.stringify({cor: S.prefs.cor, modo: S.prefs.modo})); } catch (e) {}
+}
+/* estado */
+let S = {locais:{}, meses:{}, prefs:{feriados:true}};
+const UI = {tab:'agenda', mes: ymOf(HOJE), multi:false, sel:new Set(), gModo:'mes', gMes: ymOf(HOJE), gIni: ymOf(HOJE) + '-01', gFim: HOJE, pronto:false};
+const doMes = ym => Object.values(S.meses[ym] || {}).sort((a, b) => a.d.localeCompare(b.d));
+const doDia = d => Object.values(S.meses[ymOf(d)] || {}).filter(p => p.d === d);
+const todos = () => Object.values(S.meses).flatMap(m => Object.values(m)).sort((a, b) => a.d.localeCompare(b.d));
+const locaisOrd = () => Object.values(S.locais).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+const mesDe = ym => S.meses[ym] || (S.meses[ym] = {});
+const valorDe = p => Number(S.locais[p.l]?.valor) || 0;
+
+/* armazenamento: conta do claude.ai (db) ou este navegador (localStorage) */
+const store = {
+  modo: 'local', col: null, fila: {}, dl: null,
+  lerLocal() { try { const j = JSON.parse(localStorage.getItem('meuplantao.v1') || 'null'); if (j && j.locais) S = {locais:j.locais, meses:j.meses || {}, prefs:j.prefs || {feriados:true}}; } catch (e) {} },
+  salvar(ids) {
+    if (this.modo === 'local') { try { localStorage.setItem('meuplantao.v1', JSON.stringify(S)); } catch (e) { toast('Não foi possível salvar neste navegador'); } agendarSync(); return; }
+    for (const id of ids) {
+      let corpo = null;
+      if (id === 'locais') corpo = {itens: S.locais};
+      else if (id === 'prefs') corpo = {...S.prefs};
+      else { const m = S.meses[id.slice(4)]; corpo = m && Object.keys(m).length ? {plantoes: m} : null; }
+      const ref = this.col.doc(id);
+      const snap = corpo ? JSON.parse(JSON.stringify(corpo)) : null;
+      this.fila[id] = (this.fila[id] || Promise.resolve()).then(() => snap ? ref.set(snap) : ref.delete()).catch(() => toast('Não foi possível salvar. Verifique a conexão.'));
+    }
+  },
+  async iniciar() {
+    const cl = window.claude;
+    if (!cl || typeof cl.use !== 'function') { this.lerLocal(); UI.pronto = true; estenderFixos(); render(); return; }
+    status('Carregando seus plantões…');
+    let db = null, user = null;
+    const ate = (pr, ms) => Promise.race([Promise.resolve(pr).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
+    try { [db, user] = await Promise.all([ate(cl.use('db'), 8000), ate(cl.use('user'), 8000)]); } catch (e) {}
+    ate(cl.use('downloads'), 8000).then(d => { this.dl = d; });
+    const id = user ? await ate(user.id(), 5000) : null;
+    if (!db || !id) { this.lerLocal(); UI.pronto = true; estenderFixos(); status('Seus dados ficam salvos só neste navegador.'); render(); return; }
+    this.modo = 'db';
+    this.col = db.collection('data/users/' + id);
+    const timer = setTimeout(() => status('Não consegui falar com o servidor ainda. Tentando de novo…'), 10000);
+    this.col.onSnapshot(snap => {
+      if (!snap.metadata.fromCache) { clearTimeout(timer); status(''); }
+      const n = {locais:{}, meses:{}, prefs:{feriados:true}};
+      for (const d of snap.docs) {
+        const v = d.data() || {};
+        if (d.id === 'locais') n.locais = JSON.parse(JSON.stringify(v.itens || {}));
+        else if (d.id === 'prefs') n.prefs = {...n.prefs, ...v};
+        else if (d.id.startsWith('mes-')) n.meses[d.id.slice(4)] = JSON.parse(JSON.stringify(v.plantoes || {}));
+      }
+      S = n; UI.pronto = true; if (!snap.metadata.fromCache) estenderFixos(); render();
+    }, () => { clearTimeout(timer); status('Seus dados não puderam ser carregados agora. Recarregue a página mais tarde.'); });
+  }
+};
+function status(t) { const el = $('#status'); el.textContent = t; el.hidden = !t; }
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
+
+/* plantão fixo */
+const fmtD = o => `${o.getFullYear()}-${pad(o.getMonth()+1)}-${pad(o.getDate())}`;
+const somaDias = (d, n) => { const o = dObj(d); o.setDate(o.getDate() + n); return fmtD(o); };
+const HORIZONTE = somaDias(HOJE, 365);
+function datasRegra(f, de, ate) {
+  const out = []; const o = dObj(de), fim = dObj(ate), base = dObj(f.inicio);
+  while (o <= fim) {
+    if (f.tipo === 'alternado') { const dif = Math.round((o - base) / 864e5); if (dif >= 0 && dif % 2 === 0) out.push(fmtD(o)); }
+    else if ((f.dias || []).includes(o.getDay())) out.push(fmtD(o));
+    o.setDate(o.getDate() + 1);
+  }
+  return out;
+}
+function aplicarFixo(id, completo) {
+  const l = S.locais[id]; const f = l && l.fixo; const ms = new Set(); let criados = 0, cheios = 0, removidos = 0;
+  if (completo) for (const p of todos()) if (p.l === id && p.auto && (p.d >= HOJE || (f && (p.d < f.inicio || (f.fim && p.d > f.fim))))) { delete S.meses[ymOf(p.d)][p.id]; ms.add('mes-' + ymOf(p.d)); removidos++; }
+  if (f) {
+    const ini = completo ? f.inicio : somaDias(f.ate || f.inicio, 1), fim = f.fim || HORIZONTE;
+    if (ini <= fim) for (const d of datasRegra(f, ini < f.inicio ? f.inicio : ini, fim)) {
+      const dd = doDia(d); if (dd.some(p => p.l === id)) continue;
+      if (dd.length >= MAX_DIA) { cheios++; continue; }
+      const p = {id: uid('p'), d, l: id, o: '', auto: 1}; mesDe(ymOf(d))[p.id] = p; ms.add('mes-' + ymOf(d)); criados++;
+    }
+    f.ate = fim;
+  }
+  store.salvar(['locais', ...ms]);
+  return {criados, cheios, removidos};
+}
+let fixosEstendidos = false;
+function estenderFixos() {
+  if (fixosEstendidos) return; fixosEstendidos = true;
+  for (const l of Object.values(S.locais)) if (l.fixo && !l.fixo.fim && (l.fixo.ate || '') < HORIZONTE) aplicarFixo(l.id, false);
+}
+/* operações */
+function addPlantao(d, l, o = '') {
+  if (doDia(d).length >= MAX_DIA) { toast(`Só é possível ter ${MAX_DIA} plantões em um dia`); return false; }
+  const ym = ymOf(d); const p = {id: uid('p'), d, l, o};
+  mesDe(ym)[p.id] = p; store.salvar(['mes-' + ym]); return true;
+}
+function delPlantao(p) { const ym = ymOf(p.d); delete S.meses[ym]?.[p.id]; store.salvar(['mes-' + ym]); }
+function delPeriodo(a, b) {
+  const mudou = new Set(); let n = 0;
+  for (const p of todos()) if (p.d >= a && p.d <= b) { delete S.meses[ymOf(p.d)][p.id]; mudou.add('mes-' + ymOf(p.d)); n++; }
+  store.salvar([...mudou]); return n;
+}
+
+/* render */
+const TABS = ['agenda','ganhos','locais','ajustes'];
+function render() {
+  aplicarTema();
+  document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.tab === UI.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (!UI.pronto) { $('#hero').innerHTML = `<div><h1>Plantonário</h1><div class="sub">Carregando…</div></div>`; $('#main').innerHTML = ''; return; }
+  ({agenda: rAgenda, ganhos: rGanhos, locais: rLocais, ajustes: rAjustes})[UI.tab]();
+  rMulti();
+}
+
+function rAgenda() {
+  const ps = doMes(UI.mes); const tot = ps.reduce((s, p) => s + valorDe(p), 0);
+  $('#hero').innerHTML = `<div><h1>${esc(mesNome(UI.mes))}</h1><div class="sub">${ps.length} plant${ps.length === 1 ? 'ão' : 'ões'} marcado${ps.length === 1 ? '' : 's'}</div></div>
+    <div class="navm"><button class="iconbtn" data-act="mes" data-k="-1" aria-label="Mês anterior">‹</button><button class="pill" data-act="hoje">Hoje</button><button class="iconbtn" data-act="mes" data-k="1" aria-label="Próximo mês">›</button><button class="pill ${UI.multi ? 'on' : ''}" data-act="multi">Vários dias</button></div>
+    <div class="total">previsto no mês<b>${money(tot)}</b></div>`;
+  const [y, m] = UI.mes.split('-').map(Number);
+  const ini = new Date(y, m - 1, 1).getDay(), qtd = new Date(y, m, 0).getDate();
+  let cells = '';
+  for (let i = 0; i < ini; i++) cells += '<span></span>';
+  for (let x = 1; x <= qtd; x++) {
+    const d = `${UI.mes}-${pad(x)}`; const dp = doDia(d); const wd = (ini + x - 1) % 7; const fr = feriado(d);
+    const ls = dp.map(p => S.locais[p.l]).filter(Boolean);
+    const bg = ls[0] ? `background:${/^#[0-9a-f]{6}$/i.test(ls[0].cor) ? ls[0].cor + '26' : 'var(--panel)'}` : '';
+    cells += `<button class="day${wd === 0 || wd === 6 ? ' we' : ''}${d === HOJE ? ' today' : ''}${fr ? ' fer' : ''}${UI.sel.has(d) ? ' sel' : ''}" style="${bg}" data-act="dia" data-d="${d}" aria-label="${esc(diaLongo(d))}, ${dp.length} plantões${fr ? ', ' + esc(fr) : ''}">
+      <span class="n">${x}</span>
+      <span class="dots">${ls.map(l => `<i style="background:${esc(l.cor)}"></i>`).join('')}</span>
+      ${ls.map(l => `<span class="tag" style="background:${esc(l.cor)}">${esc(sigla(l))}</span>`).join('')}
+      ${fr && !ls.length ? `<span class="fn">${esc(fr.split(' (')[0])}</span>` : ''}
+    </button>`;
+  }
+  const usados = [...new Set(ps.map(p => p.l))].map(id => S.locais[id]).filter(Boolean);
+  const semLocais = !Object.keys(S.locais).length;
+  $('#main').innerHTML = `<div class="split">
+    <section class="card" aria-label="Calendário">
+      <div class="wd">${['D','S','T','Q','Q','S','S'].map(s => `<span>${s}</span>`).join('')}</div>
+      <div class="grid">${cells}</div>
+      ${usados.length ? `<div class="legend">${usados.map(l => `<span><i style="background:${esc(l.cor)}"></i>${esc(l.nome)}</span>`).join('')}</div>` : ''}
+    </section>
+    <section class="side card">
+      <h2>Plantões do mês</h2>
+      ${semLocais ? `<div class="empty"><p>Comece cadastrando onde você dá plantão. Depois é só tocar num dia do calendário.</p><div class="btns" style="justify-content:center"><button class="btn pri" data-act="novoLocal">Cadastrar local</button></div></div>`
+        : ps.length ? `<div class="list">${ps.map(p => { const l = S.locais[p.l]; if (!l) return ''; return `<button class="row" data-act="dia" data-d="${p.d}"><span class="chip" style="background:${esc(l.cor)}">${esc(sigla(l))}</span><span class="t"><b>${esc(diaCurto(p.d))}${p.auto ? '<span class="auto">fixo</span>' : ''}</b><small>${esc(p.o || `${l.nome} · ${l.ent}–${l.sai}`)}</small></span><span class="v">${money(l.valor)}</span></button>`; }).join('')}</div>`
+        : `<div class="empty">Nenhum plantão neste mês. Toque num dia para marcar.</div>`}
+    </section></div>`;
+}
+
+function intervaloG() {
+  if (UI.gModo === 'mes') { const [y, m] = UI.gMes.split('-').map(Number); return [UI.gMes + '-01', `${UI.gMes}-${pad(new Date(y, m, 0).getDate())}`]; }
+  return UI.gIni <= UI.gFim ? [UI.gIni, UI.gFim] : [UI.gFim, UI.gIni];
+}
+function dadosG() {
+  const [a, b] = intervaloG(); const ps = todos().filter(p => p.d >= a && p.d <= b && S.locais[p.l]);
+  const por = {}; for (const p of ps) { if (!por[p.l]) por[p.l] = {l: S.locais[p.l], n: 0}; por[p.l].n++; }
+  const linhas = Object.values(por).map(r => ({...r, v: r.n * (Number(r.l.valor) || 0)})).sort((x, y) => y.v - x.v);
+  return {a, b, ps, linhas, tot: linhas.reduce((s, r) => s + r.v, 0)};
+}
+function textoRel() {
+  const g = dadosG(); const fmt = d => d.split('-').reverse().join('/');
+  return [`Relatório de plantões – ${fmt(g.a)} a ${fmt(g.b)}`, '', ...g.ps.map(p => `${diaCurto(p.d)}  ${S.locais[p.l].nome}${p.o ? ' – ' + p.o : ''}`), '', ...g.linhas.map(r => `${r.l.nome}: ${r.n} × ${money(r.l.valor)} = ${money(r.v)}`), `Total: ${money(g.tot)}`].join('\n');
+}
+function rGanhos() {
+  const g = dadosG(); const max = Math.max(1, ...g.linhas.map(r => r.v));
+  $('#hero').innerHTML = `<div><h1>Ganhos</h1><div class="sub">${UI.gModo === 'mes' ? esc(mesNome(UI.gMes)) : 'Período escolhido'}</div></div>
+    ${UI.gModo === 'mes' ? `<div class="navm"><button class="iconbtn" data-act="gmes" data-k="-1" aria-label="Mês anterior">‹</button><button class="iconbtn" data-act="gmes" data-k="1" aria-label="Próximo mês">›</button></div>` : ''}`;
+  $('#main').innerHTML = `<div class="split">
+    <section class="card">
+      <div class="seg" role="tablist"><button class="${UI.gModo === 'mes' ? 'on' : ''}" data-act="gmodo" data-k="mes">Mês</button><button class="${UI.gModo === 'per' ? 'on' : ''}" data-act="gmodo" data-k="per">Período</button></div>
+      ${UI.gModo === 'per' ? `<div class="two" style="margin-top:14px"><div class="field"><label for="gIni">De</label><input type="date" id="gIni" value="${UI.gIni}"></div><div class="field"><label for="gFim">Até</label><input type="date" id="gFim" value="${UI.gFim}"></div></div>` : ''}
+      <div style="margin-top:18px" class="muted">Total previsto · ${g.ps.length} plant${g.ps.length === 1 ? 'ão' : 'ões'}</div>
+      <div class="big">${money(g.tot)}</div>
+      ${g.linhas.length ? `<div class="bars" style="margin-top:20px">${g.linhas.map(r => `<div class="bar"><span class="chip" style="background:${esc(r.l.cor)}">${esc(sigla(r.l))}</span><span class="nm">${esc(r.l.nome)}<small>${r.n} × ${money(r.l.valor)}</small></span><span class="v">${money(r.v)}</span><span class="track"><i style="width:${(r.v / max * 100).toFixed(1)}%;background:${esc(r.l.cor)}"></i></span></div>`).join('')}</div>`
+        : `<div class="empty">Nenhum plantão neste período.</div>`}
+      <p class="note">A conta usa só a diária cadastrada em cada local. Aumentos, impostos e bonificações não entram.</p>
+    </section>
+    <section class="side card">
+      <h2>Relatório</h2>
+      ${g.ps.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Local</th><th class="r">Valor</th></tr></thead><tbody>${g.ps.map(p => `<tr><td style="white-space:nowrap">${esc(diaCurto(p.d))}</td><td>${esc(S.locais[p.l].nome)}${p.o ? `<br><small class="muted">${esc(p.o)}</small>` : ''}</td><td class="r">${money(S.locais[p.l].valor)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="btns" style="margin-top:14px"><button class="btn" data-act="copiar">Copiar relatório</button><button class="btn" data-act="baixarRel">Baixar .txt</button></div>`
+        : `<div class="empty">Os plantões do período aparecem aqui.</div>`}
+    </section></div>`;
+}
+
+function rLocais() {
+  const ls = locaisOrd();
+  $('#hero').innerHTML = `<div><h1>Locais</h1><div class="sub">${ls.length} local${ls.length === 1 ? '' : 'is'} de trabalho</div></div><div class="navm"><button class="pill on" data-act="novoLocal">+ Novo local</button></div>`;
+  $('#main').innerHTML = `<section class="card">${ls.length ? `<div class="list">${ls.map(l => { const n = todos().filter(p => p.l === l.id).length; return `<button class="row" data-act="editLocal" data-id="${esc(l.id)}"><span class="chip" style="background:${esc(l.cor)}">${esc(sigla(l))}</span><span class="t"><b>${esc(l.nome)}</b><small>${esc(l.ent)}–${esc(l.sai)} · ${n} plant${n === 1 ? 'ão' : 'ões'}${l.obs ? ' · ' + esc(l.obs) : ''}</small></span><span class="v">${money(l.valor)}</span></button>`; }).join('')}</div>`
+    : `<div class="empty"><p>Nenhum local cadastrado.</p><button class="btn pri" data-act="novoLocal">Cadastrar local</button></div>`}</section>`;
+}
+
+function rAjustes() {
+  $('#hero').innerHTML = `<div><h1>Ajustes</h1><div class="sub">${store.modo === 'db' ? 'Dados salvos na sua conta Claude' : 'Dados salvos neste navegador'}</div></div>`;
+  $('#main').innerHTML = `<div class="set">
+    <section class="card"><h3>Cores do app</h3><p>Escolha a cor principal e se o app fica claro ou escuro.</p>
+      <div class="temas">${TEMAS.map(t => `<button class="tema${(S.prefs.cor || 'vinho') === t[0] ? ' on' : ''}" data-act="tema" data-k="${t[0]}"><i style="background:${t[5] ? `linear-gradient(135deg,${t[5]} 50%,${t[2]} 50%)` : t[2]}"></i>${t[1]}</button>`).join('')}</div>
+      <div class="seg" style="margin-top:14px">${[['auto','Automático'],['claro','Claro'],['escuro','Escuro']].map(([k, n]) => `<button class="${(S.prefs.modo || 'auto') === k ? 'on' : ''}" data-act="modo" data-k="${k}">${n}</button>`).join('')}</div></section>
+    <section class="card"><div class="switch"><div><h3>Feriados nacionais no calendário</h3><p style="margin:0">Mostra os feriados e pontos facultativos nacionais em cada mês.</p></div><input type="checkbox" id="optFer" ${S.prefs.feriados !== false ? 'checked' : ''}></div></section>
+    <section class="card"><h3>Calendário do celular</h3><p>Seus plantões aparecem no Calendário do iPhone ou no Google Agenda do Android, com um aviso antes do horário de entrada. O celular avisa mesmo com o Plantonário fechado.</p>
+      <div class="field"><label for="icsAnt">Avisar</label><select id="icsAnt" class="selc">${[[30,'30 minutos antes'],[60,'1 hora antes'],[120,'2 horas antes'],[180,'3 horas antes'],[720,'12 horas antes'],[1440,'1 dia antes']].map(([v, n]) => `<option value="${v}" ${(+S.prefs.icsAnt || 60) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      ${blocoCal()}
+      <details class="umavez"><summary>Enviar uma vez, sem atualizar</summary>
+      <div class="field" style="margin-top:12px"><label for="icsMeses">Plantões dos próximos</label><select id="icsMeses" class="selc">${[1,2,3,6].map(v => `<option value="${v}" ${v === 2 ? 'selected' : ''}>${v} ${v === 1 ? 'mês' : 'meses'}</option>`).join('')}</select></div>
+      <label class="switch" style="margin-bottom:14px"><span>Só os que ainda não enviei</span><input type="checkbox" id="icsNovos" checked></label>
+      <button class="btn" data-act="ics">Adicionar ao Calendário</button>
+      <p class="note">Nesse modo, se você mudar ou apagar um plantão aqui, precisa ajustar também no Calendário.</p></details></section>
+    <section class="card"><h3>Backup</h3><p>Baixe um arquivo com todos os locais e plantões, ou restaure um backup salvo antes. Restaurar substitui os dados atuais.</p>
+      <div class="btns"><button class="btn" data-act="backup">Baixar backup</button><button class="btn" data-act="restaurar">Restaurar backup</button></div></section>
+    <section class="card"><h3>Excluir plantões de um período</h3><p>Os locais continuam cadastrados.</p>
+      <div class="two"><div class="field"><label for="exIni">De</label><input type="date" id="exIni" value="${UI.mes}-01"></div><div class="field"><label for="exFim">Até</label><input type="date" id="exFim" value="${HOJE}"></div></div>
+      <button class="btn dan" data-act="excluirPer">Excluir período</button></section>
+    <section class="card"><h3>Sobre</h3><p style="margin:0">Plantonário, versão 1.2. ${store.modo === 'db' ? 'Seus plantões ficam na sua conta e só você vê.' : 'Funciona sem internet: seus plantões ficam guardados neste aparelho. Faça backup de vez em quando.'}</p></section>
+  </div>`;
+}
+
+function rMulti() {
+  const el = $('#multibar');
+  if (!(UI.multi && UI.tab === 'agenda')) { el.hidden = true; return; }
+  const n = UI.sel.size; el.hidden = false;
+  el.innerHTML = `<div class="in"><span>${n ? `${n} dia${n === 1 ? '' : 's'} selecionado${n === 1 ? '' : 's'}` : 'Toque nos dias'}</span><span class="btns"><button class="btn" data-act="multi">Cancelar</button><button class="btn pri" data-act="marcarVarios" ${n ? '' : 'disabled'}>Marcar em…</button></span></div>`;
+}
+
+/* diálogos */
+const dlg = $('#dlg');
+function abrir(html) { $('#dlgc').innerHTML = html; if (dlg.open) return; if (typeof dlg.showModal === 'function') dlg.showModal(); else { dlg.setAttribute('open', ''); dlg.classList.add('fb'); } }
+function fechar() { if (!dlg.open && !dlg.hasAttribute('open')) return; if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); }
+dlg.addEventListener('click', e => { if (e.target === dlg) fechar(); });
+const cab = (t, s = '') => `<div class="hd"><div><h2>${t}</h2>${s ? `<div class="muted">${s}</div>` : ''}</div><button class="x" data-act="fechar" aria-label="Fechar">×</button></div>`;
+
+function abrirDia(d) {
+  const dp = doDia(d); const fr = feriado(d); const ls = locaisOrd();
+  abrir(cab(esc(diaLongo(d)), fr ? esc(fr) : '') + `
+    ${dp.length ? `<div class="list" style="margin-bottom:18px">${dp.map(p => { const l = S.locais[p.l]; if (!l) return ''; return `<div class="pl"><div class="h"><span class="chip" style="background:${esc(l.cor)}">${esc(sigla(l))}</span><span class="t" style="flex:1"><b>${esc(l.nome)}</b><br><small class="muted">${esc(l.ent)}–${esc(l.sai)} · ${money(l.valor)}</small></span><button class="del" data-act="delP" data-id="${esc(p.id)}" data-d="${d}">Excluir</button></div><input class="obs" data-obs="${esc(p.id)}" data-d="${d}" placeholder="Observação do dia" value="${esc(p.o)}"></div>`; }).join('')}</div>` : ''}
+    <h3 style="margin:0 0 8px;font-size:15px">Adicionar plantão${dp.length >= MAX_DIA ? ' (limite de 4 atingido)' : ''}</h3>
+    <div class="list">${ls.map(l => `<button class="row" data-act="addP" data-l="${esc(l.id)}" data-d="${d}" ${dp.length >= MAX_DIA ? 'disabled' : ''}><span class="chip" style="background:${esc(l.cor)}">${esc(sigla(l))}</span><span class="t"><b>${esc(l.nome)}</b><small>${esc(l.ent)}–${esc(l.sai)}</small></span><span class="v">+</span></button>`).join('')}</div>`);
+}
+
+const SEM_CURTO = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function formFixo(f) {
+  const on = !!f, tipo = f ? f.tipo : 'semana', dias = f && f.dias ? f.dias : [1,2,3,4,5];
+  return `<div class="fixo">
+    <label class="switch"><span><b>Plantão fixo</b><br><small class="muted">Preenche a agenda sozinho nos dias escolhidos</small></span><input type="checkbox" id="lFixo" ${on ? 'checked' : ''}></label>
+    <div id="fixoBox" ${on ? '' : 'hidden'} style="margin-top:14px">
+      <div class="seg" style="margin-bottom:12px"><button type="button" class="${tipo === 'semana' ? 'on' : ''}" data-fx="semana">Dias da semana</button><button type="button" class="${tipo === 'alternado' ? 'on' : ''}" data-fx="alternado">Dia sim, dia não</button></div>
+      <div id="fxSemana" ${tipo === 'semana' ? '' : 'hidden'}>
+        <div class="wdsel">${SEM_CURTO.map((n, i) => `<button type="button" class="${dias.includes(i) ? 'on' : ''}" data-wd="${i}" aria-pressed="${dias.includes(i)}">${n}</button>`).join('')}</div>
+        <div class="btns" style="margin:10px 0 4px"><button type="button" class="btn" data-wdp="all">Todos os dias</button><button type="button" class="btn" data-wdp="uteis">Seg a sex</button><button type="button" class="btn" data-wdp="fds">Fins de semana</button></div>
+      </div>
+      <p id="fxAlt" class="note" ${tipo === 'alternado' ? '' : 'hidden'} style="margin:0 0 8px">Escala 12x36: um plantão a cada dois dias, contando a partir da data de início.</p>
+      <div class="two" style="margin-top:10px"><div class="field"><label for="fxIni">Começa em</label><input type="date" id="fxIni" value="${f ? f.inicio : HOJE}"></div><div class="field"><label for="fxFim">Termina em (opcional)</label><input type="date" id="fxFim" value="${f && f.fim ? f.fim : ''}"></div></div>
+      <p class="note" style="margin:0">Sem data final, a agenda é preenchida sempre 12 meses à frente. Você pode apagar dias soltos depois, como folgas e trocas.</p>
+    </div></div>`;
+}
+function abrirLocal(id) {
+  const l = id ? S.locais[id] : {nome:'', sigla:'', cor: CORES[Object.keys(S.locais).length % CORES.length], ent:'07:00', sai:'19:00', valor:0, obs:''};
+  abrir(cab(id ? 'Editar local' : 'Novo local') + `<form id="fLocal" data-id="${esc(id || '')}">
+    <div class="field"><label for="lNome">Nome do local</label><input id="lNome" required maxlength="60" value="${esc(l.nome)}" placeholder="Ex.: Hospital Santa Clara"></div>
+    <div class="two"><div class="field"><label for="lSigla">Sigla</label><input id="lSigla" maxlength="40" value="${esc(l.sigla)}" placeholder="HSC"></div>
+    <div class="field"><label for="lValor">Valor da diária (R$)</label><input id="lValor" inputmode="decimal" value="${String(l.valor || '').replace('.', ',')}" placeholder="0,00"></div></div>
+    <div class="two"><div class="field"><label for="lEnt">Entrada</label><input type="time" id="lEnt" value="${esc(l.ent)}"></div><div class="field"><label for="lSai">Saída</label><input type="time" id="lSai" value="${esc(l.sai)}"></div></div>
+    <div class="field"><label>Cor</label><div class="sw" id="sw">${CORES.map(c => `<button type="button" class="${c === l.cor ? 'on' : ''}" style="background:${c}" data-cor="${c}" aria-label="Cor ${c}"></button>`).join('')}<input type="color" id="lCor" value="${esc(l.cor)}" aria-label="Outra cor"></div></div>
+    <div class="field"><label for="lObs">Observações</label><input id="lObs" maxlength="200" value="${esc(l.obs)}"></div>
+    ${formFixo(l.fixo)}
+    <div class="btns" style="justify-content:space-between"><span>${id ? `<button type="button" class="btn dan" data-act="delLocal" data-id="${esc(id)}">Excluir local</button>` : ''}</span><button class="btn pri" type="submit">Salvar</button></div>
+  </form>`);
+}
+
+function confirmar(titulo, texto, rotulo, fn) {
+  abrir(cab(esc(titulo)) + `<p>${esc(texto)}</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="fechar">Cancelar</button><button class="btn pri" id="okC">${esc(rotulo)}</button></div>`);
+  $('#okC').onclick = () => { fechar(); fn(); };
+}
+
+/* calendário assinado: o app envia os plantões ao servidor e o celular assina o link */
+const CAL = {srv: null, t: null, envio: 0};
+const calUrl = (esq = 'https') => `${esq}://${location.host}/cal/${S.prefs.calTok}.ics`;
+function calLer() { try { return JSON.parse(localStorage.getItem('meuplantao.calsync') || '{}'); } catch (e) { return {}; } }
+function calGravar(o) { try { localStorage.setItem('meuplantao.calsync', JSON.stringify({...calLer(), ...o})); } catch (e) {} }
+async function verServidor() {
+  if (store.modo !== 'local' || !/^https?:$/.test(location.protocol)) { CAL.srv = false; return; }
+  try { const r = await Promise.race([fetch('/api/cal-ping', {cache: 'no-store'}), new Promise((_, j) => setTimeout(() => j(0), 6000))]); CAL.srv = r.ok && (await r.text()).trim() === 'plantonario'; }
+  catch (e) { CAL.srv = null; }
+  if (UI.tab === 'ajustes') render();
+  if (S.prefs.calTok && calLer().pend) syncCal();
+}
+function agendarSync() { if (!S.prefs.calTok) return; calGravar({pend: 1}); clearTimeout(CAL.t); CAL.t = setTimeout(syncCal, 1500); }
+async function syncCal() {
+  if (!S.prefs.calTok || CAL.srv === false) return;
+  const de = somaDias(HOJE, -60);
+  const ps = todos().filter(p => p.d >= de && p.d <= HORIZONTE && S.locais[p.l]);
+  const ics = montarICS(ps, +S.prefs.icsAnt || 60, ['X-WR-CALNAME:Plantonário', 'X-WR-TIMEZONE:America/Sao_Paulo', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H']);
+  const n = ++CAL.envio;
+  try {
+    const r = await fetch(`/cal/${S.prefs.calTok}.ics`, {method: 'PUT', headers: {'content-type': 'text/calendar'}, body: ics});
+    if (!r.ok) throw 0;
+    if (n === CAL.envio) calGravar({pend: 0, em: Date.now(), qtd: ps.length});
+  } catch (e) { calGravar({pend: 1}); }
+  if (UI.tab === 'ajustes') render();
+}
+function novoToken() { const b = new Uint8Array(18); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function blocoCal() {
+  if (store.modo !== 'local') return '<p class="note" style="margin-top:0">A atualização automática funciona no Plantonário publicado no seu site.</p>';
+  if (!S.prefs.calTok) {
+    if (CAL.srv === false) return '<p class="note" style="margin-top:0">Para o Calendário se atualizar sozinho, o site precisa ser publicado pelo GitHub (veja o passo a passo que te mandei). Enquanto isso, use "Enviar uma vez" abaixo.</p>';
+    return `<button class="btn pri" data-act="calAtivar">Ativar calendário automático</button><p class="note">Cria um link só seu. O celular assina esse link e recebe sozinho cada plantão novo, alterado ou apagado.</p>`;
+  }
+  const st = calLer(); const hora = st.em ? new Date(st.em).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
+  const estado = st.pend ? (navigator.onLine === false ? 'Sem internet. Envio quando voltar.' : 'Enviando mudanças…') : `Atualizado em ${hora} · ${st.qtd || 0} plantões`;
+  const gcal = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(calUrl('webcal'));
+  return `<div class="calok${st.pend ? ' pend' : ''}"><i></i>${estado}</div>
+    <div class="colbtn"><a class="btn pri" href="${calUrl('webcal')}">Assinar no iPhone</a><a class="btn" href="${gcal}" target="_blank" rel="noopener">Assinar no Google Agenda (Android)</a></div>
+    <p class="note">Só precisa assinar uma vez em cada celular. No iPhone, deixe <b>Remover Alertas</b> desligado para receber os avisos. O iPhone confere o link mais ou menos a cada hora; o Google Agenda, algumas vezes por dia.</p>
+    <div class="btns" style="margin-top:10px"><button class="btn" data-act="calCopiar">Copiar link</button><button class="btn" data-act="calSync">Enviar agora</button><button class="btn dan" data-act="calDesativar">Desativar</button></div>`;
+}
+function montarICS(ps, ant, cab = []) {
+  const utc = dt => dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const txt = v => String(v || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Plantonario//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...cab];
+  for (const p of ps) {
+    const l = S.locais[p.l]; if (!l) continue; const [y, m, d] = p.d.split('-').map(Number);
+    const [eh, em] = (l.ent || '07:00').split(':').map(Number), [sh, sm] = (l.sai || '19:00').split(':').map(Number);
+    const ini = new Date(y, m - 1, d, eh, em); const fimP = new Date(y, m - 1, d, sh, sm); if (fimP <= ini) fimP.setDate(fimP.getDate() + 1);
+    L.push('BEGIN:VEVENT', `UID:${p.id}@meuplantao`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(ini)}`, `DTEND:${utc(fimP)}`, `SUMMARY:${txt('Plantão – ' + l.nome)}`, `LOCATION:${txt(l.nome)}`);
+    if (p.o || l.obs) L.push(`DESCRIPTION:${txt(p.o || l.obs)}`);
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt('Plantão em ' + l.nome + ' às ' + l.ent)}`, `TRIGGER:-PT${ant}M`, 'END:VALARM', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+function gerarICS() {
+  const ant = +$('#icsAnt').value || 60, meses = +$('#icsMeses').value || 2, novos = $('#icsNovos').checked;
+  const fim = new Date(now); fim.setMonth(fim.getMonth() + meses);
+  const lim = `${fim.getFullYear()}-${pad(fim.getMonth()+1)}-${pad(fim.getDate())}`;
+  let env = {}; try { env = JSON.parse(localStorage.getItem('meuplantao.ics') || '{}'); } catch (e) {}
+  const ps = todos().filter(p => p.d >= HOJE && p.d <= lim && S.locais[p.l] && !(novos && env[p.id]));
+  if (!ps.length) { toast(novos ? 'Nenhum plantão novo para enviar' : 'Nenhum plantão nesse período'); return; }
+  const ics = montarICS(ps, ant);
+  S.prefs.icsAnt = ant; store.salvar(['prefs']);
+  const nome = `plantoes-${HOJE}.ics`, n = ps.length;
+  const marcar = () => { ps.forEach(p => env[p.id] = 1); try { localStorage.setItem('meuplantao.ics', JSON.stringify(env)); } catch (e) {} };
+  if (store.dl) { marcar(); store.dl.save({filename: nome, data: ics}).catch(() => {}); return; }
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!ios) { marcar(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); toast(`${n} ${n === 1 ? 'plantão exportado' : 'plantões exportados'}`); return; }
+  const arq = new File([ics], nome, {type: 'text/calendar'});
+  const podeShare = !!(navigator.canShare && navigator.canShare({files: [arq]}));
+  window._icsCal = {ics, arq, nome, marcar};
+  abrir(cab('Adicionar ao Calendário') + `
+    <p class="muted" style="margin:0 0 14px">${n} ${n === 1 ? 'plantão' : 'plantões'} com aviso ${ant >= 60 ? (ant / 60) + (ant === 60 ? ' hora' : ' horas') : ant + ' minutos'} antes.</p>
+    <button class="btn pri" style="width:100%;margin-bottom:6px" data-act="icsAbrir">1. Abrir no Calendário</button>
+    <p class="muted" style="margin:0 0 14px;font-size:13px">Vai aparecer a lista de plantões. Toque em <b>Adicionar Todos</b> e escolha o calendário.</p>
+    ${podeShare ? `<button class="btn" style="width:100%;margin-bottom:6px" data-act="icsShare">2. Se não abrir: salvar arquivo</button>
+    <p class="muted" style="margin:0 0 14px;font-size:13px">Escolha <b>Salvar em Arquivos</b>. Depois abra o app <b>Arquivos</b>, toque em <b>${nome}</b> e em <b>Adicionar Todos</b>.</p>` : ''}
+`);
+}
+function icsAbrir() {
+  const c = window._icsCal; if (!c) return; c.marcar(); fechar();
+  location.href = URL.createObjectURL(new Blob([c.ics], {type: 'text/calendar'}));
+}
+async function icsShare() {
+  const c = window._icsCal; if (!c) return;
+  try { await navigator.share({files: [c.arq], title: c.nome}); c.marcar(); fechar(); }
+  catch (e) { if (!e || e.name !== 'AbortError') toast('Não foi possível compartilhar o arquivo'); }
+}
+async function baixar(nome, texto) {
+  if (store.dl) { try { await store.dl.save({filename: nome, data: texto}); return; } catch (e) { if (e && e.code === 'cancelled') return; } }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], {type: 'text/plain'})); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); }
+  catch (e) { toast('Não foi possível baixar o arquivo aqui'); }
+}
+
+
+/* eventos */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act, k = b.dataset.k;
+  if (a === 'mes') { UI.mes = addM(UI.mes, +k); render(); }
+  else if (a === 'hoje') { UI.mes = ymOf(HOJE); render(); }
+  else if (a === 'multi') { UI.multi = !UI.multi; UI.sel.clear(); render(); }
+  else if (a === 'dia') {
+    if (!Object.keys(S.locais).length) { confirmar('Cadastre um local primeiro', 'É preciso ter um local de trabalho cadastrado antes de marcar um plantão.', 'Cadastrar agora', () => abrirLocal()); return; }
+    const d = b.dataset.d;
+    if (UI.multi) { UI.sel.has(d) ? UI.sel.delete(d) : UI.sel.add(d); render(); } else abrirDia(d);
+  }
+  else if (a === 'addP') { if (addPlantao(b.dataset.d, b.dataset.l)) { render(); abrirDia(b.dataset.d); } }
+  else if (a === 'delP') { const p = doDia(b.dataset.d).find(x => x.id === b.dataset.id); if (p) { delPlantao(p); render(); abrirDia(b.dataset.d); } }
+  else if (a === 'marcarVarios') {
+    abrir(cab(`Marcar ${UI.sel.size} dia${UI.sel.size === 1 ? '' : 's'} em…`) + `<div class="list">${locaisOrd().map(l => `<button class="row" data-act="aplicar" data-l="${esc(l.id)}"><span class="chip" style="background:${esc(l.cor)}">${esc(sigla(l))}</span><span class="t"><b>${esc(l.nome)}</b><small>${esc(l.ent)}–${esc(l.sai)}</small></span></button>`).join('')}</div>`);
+  }
+  else if (a === 'aplicar') {
+    let ok = 0, cheio = 0; const meses = new Set();
+    for (const d of [...UI.sel].sort()) { if (doDia(d).length >= MAX_DIA) { cheio++; continue; } const p = {id: uid('p'), d, l: b.dataset.l, o: ''}; mesDe(ymOf(d))[p.id] = p; meses.add('mes-' + ymOf(d)); ok++; }
+    store.salvar([...meses]); UI.multi = false; UI.sel.clear(); fechar(); render();
+    toast(`${ok} plant${ok === 1 ? 'ão' : 'ões'} marcado${ok === 1 ? '' : 's'}${cheio ? `, ${cheio} dia${cheio === 1 ? '' : 's'} já cheio${cheio === 1 ? '' : 's'}` : ''}`);
+  }
+  else if (a === 'tema') { S.prefs.cor = k; store.salvar(['prefs']); render(); }
+  else if (a === 'modo') { S.prefs.modo = k; store.salvar(['prefs']); render(); }
+  else if (a === 'fechar') fechar();
+  else if (a === 'novoLocal') abrirLocal();
+  else if (a === 'editLocal') abrirLocal(b.dataset.id);
+  else if (a === 'delLocal') {
+    const id = b.dataset.id; const l = S.locais[id]; const n = todos().filter(p => p.l === id).length;
+    confirmar(`Excluir ${l.nome}?`, `Os ${n} plantões deste local também serão apagados.`, 'Excluir', () => {
+      const ms = new Set(); for (const p of todos()) if (p.l === id) { delete S.meses[ymOf(p.d)][p.id]; ms.add('mes-' + ymOf(p.d)); }
+      delete S.locais[id]; store.salvar(['locais', ...ms]); render(); toast('Local excluído');
+    });
+  }
+  else if (a === 'gmes') { UI.gMes = addM(UI.gMes, +k); render(); }
+  else if (a === 'gmodo') { UI.gModo = k; render(); }
+  else if (a === 'copiar') { navigator.clipboard?.writeText(textoRel()).then(() => toast('Relatório copiado'), () => toast('Não foi possível copiar aqui')); }
+  else if (a === 'baixarRel') { const g = dadosG(); baixar(`plantoes_${g.a}_a_${g.b}.txt`, textoRel()); }
+  else if (a === 'ics') gerarICS();
+  else if (a === 'icsAbrir') icsAbrir();
+  else if (a === 'calAtivar') { if (CAL.srv === false) { toast('O servidor do calendário não está publicado'); return; } S.prefs.calTok = novoToken(); store.salvar(['prefs']); syncCal(); render(); }
+  else if (a === 'calSync') { calGravar({pend: 1}); render(); syncCal(); }
+  else if (a === 'calCopiar') { navigator.clipboard?.writeText(calUrl()).then(() => toast('Link copiado'), () => toast('Não foi possível copiar aqui')); }
+  else if (a === 'calDesativar') confirmar('Desativar calendário automático?', 'O link deixa de funcionar e os plantões somem do Calendário dos celulares que assinaram. Você pode ativar de novo depois, mas vai precisar assinar outra vez.', 'Desativar', () => { const tk = S.prefs.calTok; fetch(`/cal/${tk}.ics`, {method: 'DELETE'}).catch(() => {}); delete S.prefs.calTok; try { localStorage.removeItem('meuplantao.calsync'); } catch (e) {} store.salvar(['prefs']); render(); });
+  else if (a === 'icsShare') icsShare();
+  else if (a === 'backup') baixar(`plantonario-backup-${HOJE}.json`, JSON.stringify({app: 'meuplantao', versao: 1, criado: new Date().toISOString(), locais: S.locais, meses: S.meses, prefs: S.prefs}, null, 1));
+  else if (a === 'restaurar') $('#arq').click();
+  else if (a === 'excluirPer') {
+    const x = $('#exIni').value, y = $('#exFim').value; if (!x || !y) return;
+    const [i, f] = x <= y ? [x, y] : [y, x]; const n = todos().filter(p => p.d >= i && p.d <= f).length;
+    if (!n) { toast('Nenhum plantão nesse período'); return; }
+    confirmar(`Apagar ${n} plantões?`, `Serão apagados os plantões de ${i.split('-').reverse().join('/')} a ${f.split('-').reverse().join('/')}. Não dá para desfazer.`, 'Apagar', () => { delPeriodo(i, f); render(); toast('Plantões apagados'); });
+  }
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('#sw button[data-cor]'); if (!c) return;
+  document.querySelectorAll('#sw button').forEach(x => x.classList.toggle('on', x === c)); $('#lCor').value = c.dataset.cor;
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-fx],[data-wd],[data-wdp]'); if (!t) return;
+  if (t.dataset.fx) { document.querySelectorAll('[data-fx]').forEach(b => b.classList.toggle('on', b === t)); $('#fxSemana').hidden = t.dataset.fx !== 'semana'; $('#fxAlt').hidden = t.dataset.fx !== 'alternado'; }
+  else if (t.dataset.wd) { t.classList.toggle('on'); t.setAttribute('aria-pressed', t.classList.contains('on')); }
+  else { const set = {all: [0,1,2,3,4,5,6], uteis: [1,2,3,4,5], fds: [0,6]}[t.dataset.wdp]; document.querySelectorAll('[data-wd]').forEach(b => { const on = set.includes(+b.dataset.wd); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'lFixo') $('#fixoBox').hidden = !e.target.checked; });
+document.addEventListener('input', e => {
+  if (e.target.id === 'lCor') document.querySelectorAll('#sw button').forEach(x => x.classList.remove('on'));
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.obs) { const p = doDia(t.dataset.d).find(x => x.id === t.dataset.obs); if (p) { p.o = t.value.slice(0, 200); store.salvar(['mes-' + ymOf(p.d)]); render(); } }
+  else if (t.id === 'gIni' || t.id === 'gFim') { UI[t.id] = t.value || UI[t.id]; render(); }
+  else if (t.id === 'optFer') { S.prefs.feriados = t.checked; store.salvar(['prefs']); }
+  else if (t.id === 'icsAnt') { S.prefs.icsAnt = +t.value || 60; store.salvar(['prefs']); }
+  else if (t.id === 'arq' && t.files[0]) {
+    const f = t.files[0]; t.value = '';
+    f.text().then(txt => {
+      let j; try { j = JSON.parse(txt); } catch (e) { toast('Arquivo inválido'); return; }
+      if (!j || j.app !== 'meuplantao' || typeof j.locais !== 'object') { toast('Este arquivo não é um backup do Plantonário'); return; }
+      const n = Object.values(j.meses || {}).reduce((s, m) => s + Object.keys(m).length, 0);
+      confirmar('Restaurar backup?', `O backup tem ${Object.keys(j.locais).length} locais e ${n} plantões. Os dados atuais serão substituídos.`, 'Restaurar', () => {
+        const antigos = Object.keys(S.meses).map(m => 'mes-' + m);
+        S = {locais: j.locais, meses: j.meses || {}, prefs: j.prefs || {feriados: true}};
+        store.salvar([...new Set(['locais', 'prefs', ...antigos, ...Object.keys(S.meses).map(m => 'mes-' + m)])]); render(); toast('Backup restaurado');
+      });
+    });
+  }
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'fLocal') return; e.preventDefault();
+  const id = e.target.dataset.id || uid('l');
+  const nome = $('#lNome').value.trim(); if (!nome) return;
+  const valor = parseFloat($('#lValor').value.replace(/\./g, '').replace(',', '.')) || 0;
+  const antes = S.locais[id] ? S.locais[id].fixo || null : null;
+  let fixo = null;
+  if ($('#lFixo').checked) {
+    const tipo = document.querySelector('[data-fx].on')?.dataset.fx || 'semana';
+    const dias = [...document.querySelectorAll('[data-wd].on')].map(b => +b.dataset.wd);
+    const inicio = $('#fxIni').value || HOJE, fim = $('#fxFim').value || '';
+    if (tipo === 'semana' && !dias.length) { toast('Escolha pelo menos um dia da semana'); return; }
+    if (fim && fim < inicio) { toast('A data final vem antes do início'); return; }
+    fixo = {tipo, dias: tipo === 'semana' ? dias : [], inicio, fim};
+  }
+  S.locais[id] = {id, nome, sigla: $('#lSigla').value.trim().toUpperCase(), cor: $('#lCor').value, ent: $('#lEnt').value || '07:00', sai: $('#lSai').value || '19:00', valor: Math.round(valor * 100) / 100, obs: $('#lObs').value.trim(), fixo};
+  const mudou = JSON.stringify(antes && {tipo: antes.tipo, dias: antes.dias, inicio: antes.inicio, fim: antes.fim}) !== JSON.stringify(fixo);
+  fechar();
+  if (mudou && (fixo || antes)) {
+    const r = aplicarFixo(id, true);
+    render();
+    toast(fixo ? `Local salvo. ${r.criados} plantões preenchidos${r.cheios ? `, ${r.cheios} dias já estavam cheios` : ''}` : `Plantão fixo desligado. ${r.removidos} plantões futuros removidos`);
+  } else { store.salvar(['locais']); render(); toast('Local salvo'); }
+});
+try { const t = JSON.parse(localStorage.getItem('meuplantao.tema') || 'null'); if (t) { S.prefs.cor = t.cor; S.prefs.modo = t.modo; } } catch (e) {}
+function ajustarTopo() {
+  const bar = document.querySelector('.top'), hd = document.querySelector('header.band'); if (!bar || !hd) return;
+  const topoHeader = hd.getBoundingClientRect().top + window.scrollY;
+  document.documentElement.style.setProperty('--topH', Math.max(0, Math.ceil(bar.getBoundingClientRect().height - topoHeader)) + 'px');
+}
+try { const roTopo = new ResizeObserver(ajustarTopo); roTopo.observe(document.querySelector('.top')); } catch (e) {}
+window.addEventListener('resize', ajustarTopo); window.addEventListener('orientationchange', () => setTimeout(ajustarTopo, 300));
+ajustarTopo(); setTimeout(ajustarTopo, 500);
+function rota() { const h = location.hash.slice(1); UI.tab = TABS.includes(h) ? h : 'agenda'; render(); }
+window.addEventListener('hashchange', rota);
+rota();
+store.iniciar().then(verServidor);
+window.addEventListener('online', () => { if (S.prefs.calTok && calLer().pend) syncCal(); if (CAL.srv === null) verServidor(); });
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script></body></html>
