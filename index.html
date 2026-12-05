@@ -444,7 +444,7 @@ function rAjustes() {
       <div class="two"><div class="field"><label for="exIni">De</label><input type="date" id="exIni" value="${UI.mes}-01"></div><div class="field"><label for="exFim">Até</label><input type="date" id="exFim" value="${HOJE}"></div></div>
       <button class="btn dan" data-act="excluirPer">Excluir período</button></section>
     ${!instalado() && !window.claude ? `<section class="card"><h3>Instalar no celular</h3><p>Coloque o Plantonário na tela inicial para abrir como um app, em tela cheia e sem internet.</p><button class="btn" data-act="instMostrar">Como instalar</button></section>` : ''}
-    <section class="card"><h3>Sobre</h3><p style="margin:0">Plantonário, versão 1.2. ${store.modo === 'db' ? 'Seus plantões ficam na sua conta e só você vê.' : 'Funciona sem internet: seus plantões ficam guardados neste aparelho. Faça backup de vez em quando.'}</p></section>
+    <section class="card"><h3>Sobre</h3><p style="margin:0">Plantonário, versão 1.3. ${store.modo === 'db' ? 'Seus plantões ficam na sua conta e só você vê.' : 'Funciona sem internet: seus plantões ficam guardados neste aparelho. Faça backup de vez em quando.'}</p></section>
   </div>`;
 }
 
