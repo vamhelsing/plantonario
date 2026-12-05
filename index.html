@@ -338,10 +338,9 @@ function render() {
 }
 
 function rAgenda() {
-  const ps = doMes(UI.mes); const tot = ps.reduce((s, p) => s + valorDe(p), 0);
+  const ps = doMes(UI.mes);
   $('#hero').innerHTML = `<div><h1>${esc(mesNome(UI.mes))}</h1><div class="sub">${ps.length} plant${ps.length === 1 ? 'ão' : 'ões'} marcado${ps.length === 1 ? '' : 's'}</div></div>
-    <div class="navm"><button class="iconbtn" data-act="mes" data-k="-1" aria-label="Mês anterior">‹</button><button class="pill" data-act="hoje">Hoje</button><button class="iconbtn" data-act="mes" data-k="1" aria-label="Próximo mês">›</button><button class="pill ${UI.multi ? 'on' : ''}" data-act="multi">Vários dias</button></div>
-    <div class="total">previsto no mês<b>${money(tot)}</b></div>`;
+    <div class="navm"><button class="iconbtn" data-act="mes" data-k="-1" aria-label="Mês anterior">‹</button><button class="pill" data-act="hoje">Hoje</button><button class="iconbtn" data-act="mes" data-k="1" aria-label="Próximo mês">›</button><button class="pill ${UI.multi ? 'on' : ''}" data-act="multi">${UI.multi ? 'Cancelar' : 'Selecionar'}</button></div>`;
   const [y, m] = UI.mes.split('-').map(Number);
   const ini = new Date(y, m - 1, 1).getDay(), qtd = new Date(y, m, 0).getDate();
   let cells = '';
@@ -368,7 +367,7 @@ function rAgenda() {
     <section class="side card">
       <h2>Plantões do mês</h2>
       ${semLocais ? `<div class="empty"><p>Comece cadastrando onde você dá plantão. Depois é só tocar num dia do calendário.</p><div class="btns" style="justify-content:center"><button class="btn pri" data-act="novoLocal">Cadastrar local</button></div></div>`
-        : ps.length ? `<div class="list">${ps.map(p => { const l = S.locais[p.l]; if (!l) return ''; return `<button class="row" data-act="dia" data-d="${p.d}"><span class="chip" style="background:${esc(l.cor)}">${esc(sigla(l))}</span><span class="t"><b>${esc(diaCurto(p.d))}${p.auto ? '<span class="auto">fixo</span>' : ''}</b><small>${esc(p.o || `${l.nome} · ${l.ent}–${l.sai}`)}</small></span><span class="v">${money(l.valor)}</span></button>`; }).join('')}</div>`
+        : ps.length ? `<div class="list">${ps.map(p => { const l = S.locais[p.l]; if (!l) return ''; return `<button class="row" data-act="dia" data-d="${p.d}"><span class="chip" style="background:${esc(l.cor)}">${esc(sigla(l))}</span><span class="t"><b>${esc(diaCurto(p.d))}${p.auto ? '<span class="auto">fixo</span>' : ''}</b><small>${esc(p.o || `${l.nome} · ${l.ent}–${l.sai}`)}</small></span></button>`; }).join('')}</div>`
         : `<div class="empty">Nenhum plantão neste mês. Toque num dia para marcar.</div>`}
     </section></div>`;
 }
@@ -444,7 +443,7 @@ function rMulti() {
   const el = $('#multibar');
   if (!(UI.multi && UI.tab === 'agenda')) { el.hidden = true; return; }
   const n = UI.sel.size; el.hidden = false;
-  el.innerHTML = `<div class="in"><span>${n ? `${n} dia${n === 1 ? '' : 's'} selecionado${n === 1 ? '' : 's'}` : 'Toque nos dias'}</span><span class="btns"><button class="btn" data-act="multi">Cancelar</button><button class="btn pri" data-act="marcarVarios" ${n ? '' : 'disabled'}>Marcar em…</button></span></div>`;
+  el.innerHTML = `<div class="in"><span>${n ? `${n} dia${n === 1 ? '' : 's'} selecionado${n === 1 ? '' : 's'}` : 'Toque nos dias'}</span><span class="btns"><button class="btn pri" data-act="marcarVarios" ${n ? '' : 'disabled'}>Marcar em…</button></span></div>`;
 }
 
 /* diálogos */
