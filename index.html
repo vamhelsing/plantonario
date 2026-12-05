@@ -136,6 +136,13 @@ dialog::backdrop{background:rgb(20 10 15/.45)}
 .multibar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:5;padding:0 12px}
 .multibar .in{max-width:640px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .multibar .btn{height:40px}
+.inst{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:15;padding:0 12px}
+.inst .in{max-width:520px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgb(0 0 0/.18);padding:14px 14px 12px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;align-items:center}
+.inst .ic{width:48px;height:48px;border-radius:12px;overflow:hidden;grid-row:1/3}.inst .ic svg{width:48px;height:48px;display:block}
+.inst b{font:700 16px/1.2 Sora,sans-serif}.inst small{color:var(--mute);font-size:14px;line-height:1.35}
+.inst ol{grid-column:1/-1;margin:8px 0 2px;padding-left:22px;font-size:15px;line-height:1.5}.inst ol svg{width:18px;height:18px;vertical-align:-3px;color:var(--wine)}
+.inst .btns{grid-column:1/-1;justify-content:flex-end;margin-top:8px}
+@media(min-width:900px){.inst{bottom:20px}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;max-width:calc(100vw - 32px)}
 .status{font-size:14px;opacity:.85;margin-top:8px}
 @media(min-width:900px){.multibar{bottom:20px}.toast{bottom:90px}body{padding-bottom:40px}}
@@ -173,6 +180,7 @@ th,td{padding:7px 4px;font-size:14px}.two{grid-template-columns:minmax(0,1fr)}}
 <main class="wrap" id="main"></main>
 <div class="multibar" id="multibar" hidden></div>
 <div class="toast" id="toast" hidden></div>
+<div class="inst" id="inst" hidden></div>
 <dialog id="dlg"><div class="dlg" id="dlgc"></div></dialog>
 <input type="file" id="arq" accept=".json,application/json" hidden>
 
@@ -435,6 +443,7 @@ function rAjustes() {
     <section class="card"><h3>Excluir plantões de um período</h3><p>Os locais continuam cadastrados.</p>
       <div class="two"><div class="field"><label for="exIni">De</label><input type="date" id="exIni" value="${UI.mes}-01"></div><div class="field"><label for="exFim">Até</label><input type="date" id="exFim" value="${HOJE}"></div></div>
       <button class="btn dan" data-act="excluirPer">Excluir período</button></section>
+    ${!instalado() && !window.claude ? `<section class="card"><h3>Instalar no celular</h3><p>Coloque o Plantonário na tela inicial para abrir como um app, em tela cheia e sem internet.</p><button class="btn" data-act="instMostrar">Como instalar</button></section>` : ''}
     <section class="card"><h3>Sobre</h3><p style="margin:0">Plantonário, versão 1.2. ${store.modo === 'db' ? 'Seus plantões ficam na sua conta e só você vê.' : 'Funciona sem internet: seus plantões ficam guardados neste aparelho. Faça backup de vez em quando.'}</p></section>
   </div>`;
 }
@@ -634,6 +643,9 @@ document.addEventListener('click', e => {
   else if (a === 'baixarRel') { const g = dadosG(); baixar(`plantoes_${g.a}_a_${g.b}.txt`, textoRel()); }
   else if (a === 'ics') gerarICS();
   else if (a === 'icsAbrir') icsAbrir();
+  else if (a === 'instalar') { const ev = INST.ev; if (ev) { ev.prompt(); ev.userChoice.finally(() => { INST.ev = null; mostrarInstalar(); }); } }
+  else if (a === 'instDepois') { try { localStorage.setItem('meuplantao.instDepois', Date.now() + 7 * 864e5); } catch (e) {} $('#inst').hidden = true; }
+  else if (a === 'instMostrar') mostrarInstalar(true);
   else if (a === 'calAtivar') { if (CAL.srv === false) { toast('O servidor do calendário não está publicado'); return; } S.prefs.calTok = novoToken(); store.salvar(['prefs']); syncCal(); render(); }
   else if (a === 'calSync') { calGravar({pend: 1}); render(); syncCal(); }
   else if (a === 'calCopiar') { navigator.clipboard?.writeText(calUrl()).then(() => toast('Link copiado'), () => toast('Não foi possível copiar aqui')); }
@@ -718,6 +730,32 @@ ajustarTopo(); setTimeout(ajustarTopo, 500);
 function rota() { const h = location.hash.slice(1); UI.tab = TABS.includes(h) ? h : 'agenda'; render(); }
 window.addEventListener('hashchange', rota);
 rota();
+
+/* instalar na tela de início */
+const INST = {ev: null};
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ehIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function instAdiado() { try { return Date.now() < +(localStorage.getItem('meuplantao.instDepois') || 0); } catch (e) { return false; } }
+function mostrarInstalar(forcar) {
+  const el = $('#inst');
+  if (instalado() || window.claude || !/^https?:$/.test(location.protocol) || (!forcar && instAdiado())) { el.hidden = true; return; }
+  const icone = document.querySelector('.brand svg').outerHTML.replace('width="26" height="26"', '').replace(/brandg/g, 'instg');
+  const share = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  let corpo, btn = '';
+  if (INST.ev) { corpo = '<small>Instale para abrir pela tela inicial, em tela cheia e sem internet.</small>'; btn = '<button class="btn pri" data-act="instalar">Instalar</button>'; }
+  else if (ehIOS()) {
+    const safari = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+    corpo = safari ? `<small>Coloque na tela de início e use como um app, até sem internet.</small></div><ol><li>Toque em ${share} <b>Compartilhar</b> na barra do Safari.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>.</li></ol><div>`
+      : '<small>Para instalar no iPhone, abra este endereço no <b>Safari</b>.</small>';
+  } else if (/Android/.test(navigator.userAgent)) corpo = '<small>No Chrome, toque nos <b>três pontinhos</b> e em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</small>';
+  else if (!forcar) { el.hidden = true; return; }
+  else corpo = '<small>No navegador, use a opção <b>Instalar</b> na barra de endereço.</small>';
+  el.innerHTML = `<div class="in"><span class="ic">${icone}</span><b>Instalar o Plantonário</b><div>${corpo}</div><div class="btns"><button class="btn" data-act="instDepois">Agora não</button>${btn}</div></div>`;
+  el.hidden = false;
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; mostrarInstalar(); });
+window.addEventListener('appinstalled', () => { INST.ev = null; $('#inst').hidden = true; toast('Plantonário instalado'); });
+setTimeout(() => mostrarInstalar(), 1500);
 store.iniciar().then(verServidor);
 window.addEventListener('online', () => { if (S.prefs.calTok && calLer().pend) syncCal(); if (CAL.srv === null) verServidor(); });
 }
